@@ -10,7 +10,9 @@ Mały pomocnik do nauki **CCNA** – kalkulator podsieci IPv4 działający w prz
 - klasa adresu (A–E) oraz typ: prywatny (RFC 1918), loopback, link-local (APIPA), CGNAT, multicast, publiczny
 - **zapis binarny** z kolorowym podziałem na bity sieci i hosta
 - kopiowanie pojedynczych wartości oraz całego raportu
-- motyw jasny / ciemny, interfejs po polsku
+- **Podział / VLSM:** podział sieci według liczby hostów (np. `LAN A: 100`) lub na N równych podsieci
+- **Konwerter:** dziesiętnie ↔ binarnie ↔ hex ↔ liczba całkowita, `/CIDR` ↔ maska, sprawdzanie poprawności maski
+- motyw jasny / ciemny (zapamiętywany, domyślnie wg systemu), interfejs po polsku, układ dopasowany do telefonu
 - wszystkie obliczenia wykonują się lokalnie w przeglądarce
 
 ## Uruchomienie
@@ -31,16 +33,26 @@ i wejść na `http://localhost:8080`.
    - **iPhone / Safari:** Udostępnij → „Dodaj do ekranu początkowego”.
 3. Po pierwszym wczytaniu aplikacja działa offline.
 
-> Uwaga: Tailwind CSS i czcionki są ładowane z CDN. Offline działają dopiero po jednokrotnym wczytaniu strony z internetem (service worker zapisuje je w cache).
+Wszystkie zasoby (CSS, czcionki, ikony) są lokalne, więc po pierwszym wczytaniu aplikacja działa w pełni offline.
 
 ## Struktura
 
 | Plik | Opis |
 |---|---|
-| `index.html` | cała aplikacja (HTML + CSS + JS) |
+| `index.html` | aplikacja (HTML + JS) |
+| `style.css` | zbudowany Tailwind CSS (generowany, commitowany) |
+| `fonts/` | czcionki Inter i JetBrains Mono (woff2) |
+| `src/input.css`, `tailwind.config.js`, `package.json` | źródła do budowy CSS |
 | `manifest.webmanifest` | manifest PWA |
 | `sw.js` | service worker (cache offline) |
 | `icons/` | ikony aplikacji (192, 512, maskable, apple-touch) |
+
+Po zmianie klas Tailwinda w `index.html` przebuduj CSS:
+
+```bash
+npm install
+npm run build:css
+```
 
 Po zmianie plików zwiększ `VERSION` w `sw.js`, aby użytkownicy dostali świeżą wersję z cache.
 

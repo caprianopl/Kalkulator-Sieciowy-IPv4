@@ -1,11 +1,20 @@
 // Service worker: działanie offline po pierwszym wejściu.
 // Zmień VERSION po każdej edycji plików, aby wymusić odświeżenie cache.
-const VERSION = 'v1';
+const VERSION = 'v3';
 const CACHE = `kalkulator-ipv4-${VERSION}`;
 const CORE = [
   './',
   './index.html',
+  './style.css',
   './manifest.webmanifest',
+  './fonts/Inter-400.woff2',
+  './fonts/Inter-500.woff2',
+  './fonts/Inter-600.woff2',
+  './fonts/Inter-700.woff2',
+  './fonts/JetBrainsMono-400.woff2',
+  './fonts/JetBrainsMono-500.woff2',
+  './fonts/JetBrainsMono-600.woff2',
+  './fonts/JetBrainsMono-700.woff2',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
@@ -38,7 +47,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Reszta (ikony, Tailwind CDN, fonty): z cache, a w tle odświeżenie.
+  // Reszta (CSS, fonty, ikony): z cache, a w tle odświeżenie.
   event.respondWith(
     caches.match(req).then((cached) => {
       const network = fetch(req)
