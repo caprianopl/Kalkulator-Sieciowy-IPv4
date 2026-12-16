@@ -71,6 +71,11 @@
             </div>
 
             <div class="flex items-center gap-2 sm:gap-3">
+                <button id="installBtn" type="button" class="hidden items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-md shadow-indigo-500/20" title="Zainstaluj aplikację">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"></path></svg>
+                    <span>Zainstaluj</span>
+                </button>
+
                 <button id="copyAllBtn" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition border border-slate-200 dark:border-slate-700" title="Kopiuj pełne podsumowanie">
                     <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
@@ -798,7 +803,7 @@ LAN C: 20
          * Wyświetlanie powiadomienia typu Toast
          */
         let toastTimeout;
-        function showToast(message) {
+        function showToast(message, duration = 2200) {
             const toast = document.getElementById('toast');
             const toastMessage = document.getElementById('toastMessage');
             toastMessage.textContent = message;
@@ -807,7 +812,7 @@ LAN C: 20
             clearTimeout(toastTimeout);
             toastTimeout = setTimeout(() => {
                 toast.classList.add('translate-y-20', 'opacity-0');
-            }, 2200);
+            }, duration);
         }
 
         /**
@@ -1158,6 +1163,38 @@ LAN C: 20
         convResults.addEventListener('click', (e) => {
             const btn = e.target.closest('[data-copy]');
             if (btn) copyTextToClipboard(btn.dataset.copy, `Skopiowano: ${btn.dataset.copy}`);
+        });
+
+        // ================= Instalacja PWA =================
+        const installBtn = document.getElementById('installBtn');
+        let deferredInstall = null;
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+        const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+        function setInstallVisible(v) {
+            installBtn.classList.toggle('hidden', !v);
+            installBtn.classList.toggle('inline-flex', v);
+        }
+
+        if (!isStandalone) {
+            if (isIos) setInstallVisible(true); // Safari: brak API, pokazujemy instrukcję
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstall = e;
+                setInstallVisible(true);
+            });
+        }
+        window.addEventListener('appinstalled', () => { deferredInstall = null; setInstallVisible(false); showToast('Zainstalowano aplikację!'); });
+
+        installBtn.addEventListener('click', async () => {
+            if (deferredInstall) {
+                deferredInstall.prompt();
+                await deferredInstall.userChoice;
+                deferredInstall = null;
+                setInstallVisible(false);
+            } else if (isIos) {
+                showToast('W Safari: Udostępnij ⬆ → „Dodaj do ekranu początkowego”.', 6000);
+            }
         });
 
         // Rejestracja service workera (PWA / offline)
