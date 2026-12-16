@@ -3,29 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b0f19">
+    <meta name="description" content="Kalkulator podsieci IPv4 do nauki CCNA">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Kalkulator IPv4">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <title>Kalkulator Sieciowy IPv4 & Podsieci</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
     <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        slate: {
-                            850: '#161e2e',
-                            950: '#0b0f19',
-                        }
-                    }
-                }
-            }
-        }
+        // Motyw: zapamiętany wybór lub ustawienie systemu (bez migotania przy starcie)
+        (function () {
+            try {
+                var t = localStorage.getItem('theme');
+                var dark = t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                document.documentElement.classList.toggle('dark', dark);
+                document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0b0f19' : '#f8fafc');
+            } catch (e) {}
+        })();
     </script>
     <style>
         /* Płynne przejścia motywów i niestandardowy pasek przewijania */
@@ -35,6 +33,8 @@
         .bit-pill {
             transition: all 0.15s ease;
         }
+        html { -webkit-text-size-adjust: 100%; }
+        button, select { touch-action: manipulation; }
         /* Ukrycie strzałek w polach numerycznych */
         input::-webkit-outer-spin-button,
         input::-webkit-inner-spin-button {
@@ -46,8 +46,8 @@
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
 
     <!-- Powiadomienie Toast (zamiast alert) -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
-        <div class="flex items-center gap-2.5 bg-slate-900 dark:bg-indigo-600 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 dark:border-indigo-400/30 text-sm font-medium">
+    <div class="fixed inset-x-0 bottom-5 z-50 flex justify-center sm:justify-end px-4 sm:px-5 pointer-events-none">
+        <div id="toast" role="status" aria-live="polite" class="transform translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-2.5 bg-slate-900 dark:bg-indigo-600 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 dark:border-indigo-400/30 text-sm font-medium">
             <svg class="w-4 h-4 text-emerald-400 dark:text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
             </svg>
@@ -96,6 +96,14 @@
     <!-- Główna zawartość -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
+        <!-- Zakładki -->
+        <nav role="tablist" aria-label="Narzędzia" class="flex gap-1 p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-x-auto">
+            <button type="button" role="tab" data-tab="calc" class="tab-btn flex-1 whitespace-nowrap px-3 py-2.5 text-sm font-semibold rounded-xl transition">Kalkulator</button>
+            <button type="button" role="tab" data-tab="vlsm" class="tab-btn flex-1 whitespace-nowrap px-3 py-2.5 text-sm font-semibold rounded-xl transition">Podział / VLSM</button>
+            <button type="button" role="tab" data-tab="conv" class="tab-btn flex-1 whitespace-nowrap px-3 py-2.5 text-sm font-semibold rounded-xl transition">Konwerter</button>
+        </nav>
+
+        <div id="tab-calc" class="space-y-6">
         <!-- Panel Wejściowy -->
         <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
@@ -105,9 +113,9 @@
                         Adres IPv4 (z opcjonalną maską /CIDR)
                     </label>
                     <div class="relative">
-                        <input type="text" id="ipInput" value="10.10.10.0/29" placeholder="np. 10.10.10.0/29 lub 192.168.1.55"
+                        <input type="text" id="ipInput" value="10.10.10.0/29" inputmode="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="np. 10.10.10.0/29 lub 192.168.1.55"
                             class="w-full font-mono text-base sm:text-lg px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition pr-10">
-                        <button id="clearBtn" title="Wyczyść" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
+                        <button id="clearBtn" title="Wyczyść" aria-label="Wyczyść" class="absolute right-1 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-2.5">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                             </svg>
@@ -120,7 +128,7 @@
                     <label for="maskSelect" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                         Maska podsieci (CIDR / Dziesiętna)
                     </label>
-                    <select id="maskSelect" class="w-full font-mono text-sm sm:text-base px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                    <select id="maskSelect" class="w-full font-mono text-base px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
                         <!-- Opcje generowane dynamicznie przez JS -->
                     </select>
                 </div>
@@ -163,14 +171,14 @@
                 <!-- Całkowita liczba adresów -->
                 <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
                     <div class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Wszystkie adresy IP</div>
-                    <div id="resTotalIps" class="mt-1.5 font-mono text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">8</div>
+                    <div id="resTotalIps" class="mt-1.5 font-mono text-lg sm:text-2xl break-words font-bold text-slate-900 dark:text-white">8</div>
                     <div id="resIpFormula" class="mt-1 text-xs text-slate-500 dark:text-slate-400 font-mono">2³ adresów</div>
                 </div>
 
                 <!-- Użyteczne hosty -->
                 <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
                     <div class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Użyteczne hosty</div>
-                    <div id="resUsableHosts" class="mt-1.5 font-mono text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400">6</div>
+                    <div id="resUsableHosts" class="mt-1.5 font-mono text-lg sm:text-2xl break-words font-bold text-emerald-600 dark:text-emerald-400">6</div>
                     <div id="resHostNote" class="mt-1 text-xs text-slate-500 dark:text-slate-400">Bez sieci i broadcastu</div>
                 </div>
 
@@ -318,40 +326,105 @@
 
                 <!-- Tabela wierszy binarnych -->
                 <div class="mt-4 overflow-x-auto">
-                    <div class="min-w-[640px] space-y-3 font-mono text-xs sm:text-sm">
+                    <div class="space-y-3 font-mono text-xs sm:text-sm">
                         
                         <!-- Wiersz 1: Wpisany adres IP -->
-                        <div class="grid grid-cols-12 items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-100 dark:border-slate-800/80">
-                            <div class="col-span-3 font-sans font-semibold text-slate-700 dark:text-slate-300">Adres IP wejściowy</div>
-                            <div id="binInputIpDec" class="col-span-2 text-slate-500 dark:text-slate-400">10.10.10.0</div>
-                            <div id="binInputIpBits" class="col-span-7 flex items-center justify-end gap-1.5"></div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-1.5 sm:gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-100 dark:border-slate-800/80">
+                            <div class="sm:col-span-3 font-sans font-semibold text-slate-700 dark:text-slate-300">Adres IP wejściowy</div>
+                            <div id="binInputIpDec" class="sm:col-span-2 text-slate-500 dark:text-slate-400">10.10.10.0</div>
+                            <div id="binInputIpBits" class="sm:col-span-7 flex flex-wrap items-center sm:justify-end gap-1.5"></div>
                         </div>
 
                         <!-- Wiersz 2: Maska Podsieci -->
-                        <div class="grid grid-cols-12 items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-100 dark:border-slate-800/80">
-                            <div class="col-span-3 font-sans font-semibold text-slate-700 dark:text-slate-300">Maska podsieci</div>
-                            <div id="binMaskDec" class="col-span-2 text-slate-500 dark:text-slate-400">255.255.255.248</div>
-                            <div id="binMaskBits" class="col-span-7 flex items-center justify-end gap-1.5"></div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-1.5 sm:gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-100 dark:border-slate-800/80">
+                            <div class="sm:col-span-3 font-sans font-semibold text-slate-700 dark:text-slate-300">Maska podsieci</div>
+                            <div id="binMaskDec" class="sm:col-span-2 text-slate-500 dark:text-slate-400">255.255.255.248</div>
+                            <div id="binMaskBits" class="sm:col-span-7 flex flex-wrap items-center sm:justify-end gap-1.5"></div>
                         </div>
 
                         <!-- Wiersz 3: Adres Sieci -->
-                        <div class="grid grid-cols-12 items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-100 dark:border-slate-800/80">
-                            <div class="col-span-3 font-sans font-semibold text-indigo-600 dark:text-indigo-400">Adres sieci</div>
-                            <div id="binNetDec" class="col-span-2 text-slate-500 dark:text-slate-400">10.10.10.0</div>
-                            <div id="binNetBits" class="col-span-7 flex items-center justify-end gap-1.5"></div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-1.5 sm:gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-100 dark:border-slate-800/80">
+                            <div class="sm:col-span-3 font-sans font-semibold text-indigo-600 dark:text-indigo-400">Adres sieci</div>
+                            <div id="binNetDec" class="sm:col-span-2 text-slate-500 dark:text-slate-400">10.10.10.0</div>
+                            <div id="binNetBits" class="sm:col-span-7 flex flex-wrap items-center sm:justify-end gap-1.5"></div>
                         </div>
 
                         <!-- Wiersz 4: Adres Rozgłoszeniowy -->
-                        <div class="grid grid-cols-12 items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-100 dark:border-slate-800/80">
-                            <div class="col-span-3 font-sans font-semibold text-rose-600 dark:text-rose-400">Adres broadcast</div>
-                            <div id="binBcastDec" class="col-span-2 text-slate-500 dark:text-slate-400">10.10.10.7</div>
-                            <div id="binBcastBits" class="col-span-7 flex items-center justify-end gap-1.5"></div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-1.5 sm:gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-100 dark:border-slate-800/80">
+                            <div class="sm:col-span-3 font-sans font-semibold text-rose-600 dark:text-rose-400">Adres broadcast</div>
+                            <div id="binBcastDec" class="sm:col-span-2 text-slate-500 dark:text-slate-400">10.10.10.7</div>
+                            <div id="binBcastBits" class="sm:col-span-7 flex flex-wrap items-center sm:justify-end gap-1.5"></div>
                         </div>
 
                     </div>
                 </div>
             </section>
 
+        </div>
+        </div><!-- /tab-calc -->
+
+        <!-- ========== PODZIAŁ / VLSM ========== -->
+        <div id="tab-vlsm" class="hidden space-y-6">
+            <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="vlsmNet" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Sieć do podziału (adres/CIDR)</label>
+                        <input type="text" id="vlsmNet" value="192.168.1.0/24" inputmode="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"
+                            class="w-full font-mono text-base px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                    </div>
+                    <div>
+                        <label for="vlsmMode" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Tryb</label>
+                        <select id="vlsmMode" class="w-full text-base px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                            <option value="vlsm">VLSM – według liczby hostów</option>
+                            <option value="equal">Na równe podsieci</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="vlsmReqWrap">
+                    <label for="vlsmReq" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wymagania – jedna podsieć w wierszu (<span class="font-mono">nazwa: hosty</span> lub samo <span class="font-mono">hosty</span>)</label>
+                    <textarea id="vlsmReq" rows="5" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"
+                        class="w-full font-mono text-base px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">LAN A: 100
+LAN B: 50
+LAN C: 20
+Łącze R1-R2: 2</textarea>
+                </div>
+
+                <div id="vlsmCountWrap" class="hidden">
+                    <label for="vlsmCount" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Liczba podsieci</label>
+                    <input type="number" id="vlsmCount" value="4" min="2" max="1024" inputmode="numeric"
+                        class="w-full font-mono text-base px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button id="vlsmBtn" type="button" class="sm:w-48 py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold shadow-md shadow-indigo-500/20 transition">Oblicz podział</button>
+                    <button id="vlsmCopyBtn" type="button" class="sm:w-48 py-3.5 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium border border-slate-200 dark:border-slate-700 transition">Kopiuj wynik</button>
+                </div>
+
+                <div id="vlsmError" class="hidden p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-sm"></div>
+            </section>
+
+            <section id="vlsmResults" class="space-y-4"></section>
+        </div>
+
+        <!-- ========== KONWERTER ========== -->
+        <div id="tab-conv" class="hidden space-y-6">
+            <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+                <div>
+                    <label for="convInput" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wartość do konwersji</label>
+                    <input type="text" id="convInput" value="255.255.255.240" inputmode="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"
+                        class="w-full font-mono text-base px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                    <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Akceptowane formaty: <span class="font-mono">192.168.1.1</span>, <span class="font-mono">11000000.10101000.00000001.00000001</span>, <span class="font-mono">/28</span>, <span class="font-mono">0xC0A80101</span> oraz liczba całkowita (0 – 4294967295).</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" data-conv="192.168.1.1" class="conv-preset font-mono text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 dark:bg-slate-800 dark:hover:bg-indigo-950/60 dark:text-slate-300 dark:hover:text-indigo-400 border border-slate-200 dark:border-slate-700 transition">192.168.1.1</button>
+                    <button type="button" data-conv="/26" class="conv-preset font-mono text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 dark:bg-slate-800 dark:hover:bg-indigo-950/60 dark:text-slate-300 dark:hover:text-indigo-400 border border-slate-200 dark:border-slate-700 transition">/26</button>
+                    <button type="button" data-conv="255.255.255.240" class="conv-preset font-mono text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 dark:bg-slate-800 dark:hover:bg-indigo-950/60 dark:text-slate-300 dark:hover:text-indigo-400 border border-slate-200 dark:border-slate-700 transition">255.255.255.240</button>
+                    <button type="button" data-conv="11000000.10101000.00000001.00000001" class="conv-preset font-mono text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 dark:bg-slate-800 dark:hover:bg-indigo-950/60 dark:text-slate-300 dark:hover:text-indigo-400 border border-slate-200 dark:border-slate-700 transition">binarnie</button>
+                </div>
+                <div id="convError" class="hidden p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-sm"></div>
+            </section>
+            <section id="convResults" class="grid grid-cols-1 md:grid-cols-2 gap-4"></section>
         </div>
     </main>
 
@@ -442,6 +515,12 @@
                 return { valid: false, error: 'Niepoprawny adres IPv4. Wymagane 4 oktety oddzielone kropkami (np. 192.168.1.1).' };
             }
 
+            for (let i = 1; i <= 4; i++) {
+                if (match[i].length > 1 && match[i][0] === '0') {
+                    return { valid: false, error: `Oktet nr ${i} (${match[i]}) ma zera wiodące – zapisz go bez nich (np. ${Number(match[i])}).` };
+                }
+            }
+
             const octets = [Number(match[1]), Number(match[2]), Number(match[3]), Number(match[4])];
             for (let i = 0; i < 4; i++) {
                 if (octets[i] < 0 || octets[i] > 255) {
@@ -525,6 +604,20 @@
             } else if (first === 100 && second >= 64 && second <= 127) {
                 ipType = 'CGNAT (RFC 6598)';
                 typeDesc = 'Współdzielona przestrzeń operatora';
+            } else if (first === 255 && second === 255 && octets[2] === 255 && octets[3] === 255) {
+                ipType = 'Broadcast ograniczony';
+                typeDesc = '255.255.255.255 – tylko w bieżącej sieci L2';
+            } else if (first === 192 && second === 0 && octets[2] === 0) {
+                ipType = 'Specjalny (IETF, RFC 6890)';
+                typeDesc = '192.0.0.0/24';
+            } else if ((first === 192 && second === 0 && octets[2] === 2) ||
+                       (first === 198 && second === 51 && octets[2] === 100) ||
+                       (first === 203 && second === 0 && octets[2] === 113)) {
+                ipType = 'Dokumentacyjny (TEST-NET)';
+                typeDesc = 'RFC 5737 – do przykładów i dokumentacji';
+            } else if (first === 198 && (second === 18 || second === 19)) {
+                ipType = 'Testy wydajności (RFC 2544)';
+                typeDesc = '198.18.0.0/15';
             } else if (first >= 224 && first <= 239) {
                 ipType = 'Multicast (RFC 5771)';
                 typeDesc = 'Transmisja grupowa';
@@ -548,7 +641,7 @@
             let html = '';
 
             for (let octetIdx = 0; octetIdx < 4; octetIdx++) {
-                html += `<div class="inline-flex bg-white dark:bg-slate-900 px-1.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xs">`;
+                html += `<div class="inline-flex bg-white dark:bg-slate-900 px-1.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800">`;
                 for (let bitInOctet = 0; bitInOctet < 8; bitInOctet++) {
                     const globalBitIdx = octetIdx * 8 + bitInOctet;
                     const bitVal = binaryStr[globalBitIdx];
@@ -558,11 +651,11 @@
                         ? 'text-indigo-600 dark:text-indigo-400 font-bold'
                         : 'text-emerald-600 dark:text-emerald-400 font-semibold';
 
-                    html += `<span class="w-3.5 text-center ${colorClass}">${bitVal}</span>`;
+                    html += `<span class="w-3 sm:w-3.5 text-center ${colorClass}">${bitVal}</span>`;
                 }
                 html += `</div>`;
                 if (octetIdx < 3) {
-                    html += `<span class="text-slate-400 font-bold">.</span>`;
+                    html += `<span class="hidden sm:inline text-slate-400 font-bold">.</span>`;
                 }
             }
             container.innerHTML = html;
@@ -590,6 +683,7 @@
                     errorText.textContent = parsed.error;
                     errorBox.classList.remove('hidden');
                     resultsContainer.classList.add('opacity-40', 'pointer-events-none');
+                    currentReport = {};
                     return;
                 }
 
@@ -717,22 +811,28 @@
         }
 
         /**
-         * Kopiowanie tekstu do schowka (kompatybilne z iFrame)
+         * Kopiowanie tekstu do schowka (Clipboard API, z awaryjnym execCommand)
          */
-        function copyTextToClipboard(text, label = 'Skopiowano do schowka!') {
+        async function copyTextToClipboard(text, label = 'Skopiowano do schowka!') {
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                    showToast(label);
+                    return;
+                }
+            } catch (err) { /* przejdź do metody awaryjnej */ }
+
             const textArea = document.createElement('textarea');
             textArea.value = text;
+            textArea.setAttribute('readonly', '');
             textArea.style.position = 'fixed';
             textArea.style.left = '-9999px';
             document.body.appendChild(textArea);
             textArea.select();
-            try {
-                document.execCommand('copy');
-                showToast(label);
-            } catch (err) {
-                showToast('Nie udało się skopiować tekstu.');
-            }
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
             document.body.removeChild(textArea);
+            showToast(ok ? label : 'Nie udało się skopiować tekstu.');
         }
 
         /**
@@ -770,7 +870,7 @@
 
         // Kopiowanie pełnego raportu tekstowego
         copyAllBtn.addEventListener('click', () => {
-            if (!currentReport.network) return;
+            if (!currentReport.network) { showToast('Brak poprawnych danych do skopiowania.'); return; }
             const summary = [
                 `=== Podsumowanie Sieci IPv4 (${currentReport.input}) ===`,
                 `Adres sieci:          ${currentReport.network}`,
@@ -789,13 +889,293 @@
 
         // Przełącznik motywu ciemny / jasny
         themeToggle.addEventListener('click', () => {
-            document.documentElement.classList.toggle('dark');
+            const dark = document.documentElement.classList.toggle('dark');
+            try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0b0f19' : '#f8fafc');
         });
+
+
+        // ================= Zakładki =================
+        const TABS = ['calc', 'vlsm', 'conv'];
+        const TAB_ACTIVE = ['bg-white', 'dark:bg-slate-800', 'text-indigo-600', 'dark:text-indigo-400', 'shadow-sm'];
+        const TAB_INACTIVE = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-200'];
+
+        function setTab(tab) {
+            if (!TABS.includes(tab)) tab = 'calc';
+            TABS.forEach((t) => document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab));
+            document.querySelectorAll('.tab-btn').forEach((btn) => {
+                const active = btn.dataset.tab === tab;
+                btn.setAttribute('aria-selected', active);
+                btn.classList.remove(...TAB_ACTIVE, ...TAB_INACTIVE);
+                btn.classList.add(...(active ? TAB_ACTIVE : TAB_INACTIVE));
+            });
+            copyAllBtn.classList.toggle('hidden', tab !== 'calc');
+            try { localStorage.setItem('tab', tab); } catch (e) {}
+        }
+        document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
+
+        // ================= Wspólne =================
+        function escapeHtml(t) {
+            return String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        const fmt = new Intl.NumberFormat('pl-PL');
+
+        /** Parsuje "a.b.c.d/n" – zwraca { ipInt, cidr, network } lub { error } */
+        function parseCidrStr(raw) {
+            const m = raw.trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/);
+            if (!m) return { error: 'Podaj sieć w formacie adres/CIDR, np. 192.168.1.0/24.' };
+            const oct = m.slice(1, 5);
+            if (oct.some((o) => Number(o) > 255 || (o.length > 1 && o[0] === '0'))) {
+                return { error: 'Niepoprawny adres IPv4 (oktety 0–255, bez zer wiodących).' };
+            }
+            const cidr = Number(m[5]);
+            if (cidr > 32) return { error: 'Maska CIDR musi mieścić się w zakresie /0 – /32.' };
+            const ipInt = ipToInt(oct.map(Number).join('.'));
+            return { ipInt, cidr, network: (ipInt & cidrToMaskInt(cidr)) >>> 0 };
+        }
+
+        // ================= Podział / VLSM =================
+        const vlsmNet = document.getElementById('vlsmNet');
+        const vlsmMode = document.getElementById('vlsmMode');
+        const vlsmReq = document.getElementById('vlsmReq');
+        const vlsmCount = document.getElementById('vlsmCount');
+        const vlsmError = document.getElementById('vlsmError');
+        const vlsmResults = document.getElementById('vlsmResults');
+        let vlsmText = '';
+
+        function subnetInfo(net, prefix) {
+            const size = Math.pow(2, 32 - prefix);
+            const bcast = net + size - 1;
+            return {
+                net, prefix, size,
+                mask: intToIp(cidrToMaskInt(prefix)),
+                first: intToIp(net + 1),
+                last: intToIp(bcast - 1),
+                bcast: intToIp(bcast),
+                hosts: size - 2
+            };
+        }
+
+        function bitsFor(count) { // najmniejsze n, że 2^n >= count (min. 2 bity hosta = /30)
+            let bits = 2;
+            while (Math.pow(2, bits) < count) bits++;
+            return bits;
+        }
+
+        function kv(label, value) {
+            return `<div><dt class="font-sans text-xs text-slate-500 dark:text-slate-400">${label}</dt><dd class="select-all break-words">${escapeHtml(value)}</dd></div>`;
+        }
+
+        function vlsmCard(r) {
+            const i = subnetInfo(r.net, r.prefix);
+            const need = r.need !== undefined ? `Wymagane hostów: ${fmt.format(r.need)} · ` : '';
+            return `<div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-start justify-between gap-2 mb-3">
+                    <div class="min-w-0">
+                        <div class="font-semibold break-words">${escapeHtml(r.name)}</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400">${need}Dostępne: ${fmt.format(i.hosts)}</div>
+                    </div>
+                    <span class="font-mono text-xs px-2 py-1 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shrink-0">/${i.prefix}</span>
+                </div>
+                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 font-mono text-sm">
+                    ${kv('Adres sieci', intToIp(i.net) + '/' + i.prefix)}
+                    ${kv('Maska', i.mask)}
+                    ${kv('Zakres hostów', i.first + ' – ' + i.last)}
+                    ${kv('Broadcast', i.bcast)}
+                </dl>
+            </div>`;
+        }
+
+        function showVlsmError(msg) {
+            vlsmError.textContent = msg;
+            vlsmError.classList.remove('hidden');
+            vlsmResults.innerHTML = '';
+            vlsmText = '';
+        }
+
+        function runVlsm() {
+            vlsmError.classList.add('hidden');
+            vlsmResults.innerHTML = '';
+            vlsmText = '';
+
+            const base = parseCidrStr(vlsmNet.value);
+            if (base.error) return showVlsmError(base.error);
+
+            const total = Math.pow(2, 32 - base.cidr);
+            const start = base.network;
+            const end = start + total; // wyłącznie
+            const notes = [];
+            if (base.ipInt !== base.network) {
+                notes.push(`Podany adres miał ustawione bity hosta – użyto adresu sieci ${intToIp(base.network)}/${base.cidr}.`);
+            }
+
+            let rows = [];
+            let usedEnd = start;
+
+            if (vlsmMode.value === 'vlsm') {
+                const lines = vlsmReq.value.split('\n').map((l) => l.trim()).filter(Boolean);
+                if (!lines.length) return showVlsmError('Wpisz co najmniej jedną podsieć (np. "LAN A: 100").');
+                const reqs = [];
+                for (let i = 0; i < lines.length; i++) {
+                    const m = lines[i].match(/^(?:(.*?)\s*[:=;]\s*)?(\d+)$/);
+                    if (!m) return showVlsmError(`Wiersz ${i + 1} ("${lines[i]}"): użyj formatu "nazwa: liczba hostów" lub samej liczby.`);
+                    const hosts = Number(m[2]);
+                    if (hosts < 1 || hosts > 4294967294) return showVlsmError(`Wiersz ${i + 1}: liczba hostów musi być większa od 0 i mniejsza niż 2³².`);
+                    reqs.push({ name: (m[1] || '').trim() || `Podsieć ${i + 1}`, need: hosts, bits: bitsFor(hosts + 2), idx: i });
+                }
+                reqs.sort((a, b) => b.bits - a.bits || a.idx - b.idx);
+
+                let cursor = start;
+                for (const r of reqs) {
+                    const block = Math.pow(2, r.bits);
+                    cursor = Math.ceil(cursor / block) * block;
+                    if (cursor + block > end) {
+                        return showVlsmError(`Brak miejsca w ${intToIp(start)}/${base.cidr} dla „${r.name}” (potrzeba /${32 - r.bits}, ${fmt.format(block)} adresów). Zmniejsz wymagania lub użyj większej sieci.`);
+                    }
+                    rows.push({ name: r.name, need: r.need, net: cursor, prefix: 32 - r.bits });
+                    cursor += block;
+                }
+                usedEnd = cursor;
+                const free = end - usedEnd;
+                if (free > 0) notes.push(`Wolna przestrzeń: ${intToIp(usedEnd)} – ${intToIp(end - 1)} (${fmt.format(free)} adresów).`);
+            } else {
+                const n = Number(vlsmCount.value);
+                if (!Number.isInteger(n) || n < 2 || n > 1024) return showVlsmError('Liczba podsieci musi być liczbą całkowitą z zakresu 2 – 1024.');
+                const bits = Math.ceil(Math.log2(n));
+                const prefix = base.cidr + bits;
+                if (prefix > 30) return showVlsmError(`Podział ${intToIp(start)}/${base.cidr} na ${n} podsieci wymagałby maski /${prefix} – maksymalnie /30.`);
+                const block = Math.pow(2, 32 - prefix);
+                for (let i = 0; i < n; i++) rows.push({ name: `Podsieć ${i + 1}`, net: start + i * block, prefix });
+                notes.push(`Pożyczono ${bits} ${bits === 1 ? 'bit' : (bits < 5 ? 'bity' : 'bitów')} hosta: nowa maska /${prefix} (${intToIp(cidrToMaskInt(prefix))}).`);
+                if (n < Math.pow(2, bits)) notes.push(`Wykorzystano ${n} z ${Math.pow(2, bits)} możliwych podsieci /${prefix}.`);
+            }
+
+            // Podsumowanie + karty
+            const noteHtml = notes.map((t) => `<li>${escapeHtml(t)}</li>`).join('');
+            vlsmResults.innerHTML =
+                (noteHtml ? `<ul class="list-disc pl-5 space-y-1 text-sm text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">${noteHtml}</ul>` : '') +
+                `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${rows.map(vlsmCard).join('')}</div>`;
+
+            vlsmText = [`=== Podział ${intToIp(start)}/${base.cidr} ===`, ...rows.map((r) => {
+                const i = subnetInfo(r.net, r.prefix);
+                return `${r.name}: ${intToIp(i.net)}/${i.prefix} | maska ${i.mask} | hosty ${i.first} – ${i.last} | broadcast ${i.bcast}`;
+            }), ...notes].join('\n');
+        }
+
+        function syncVlsmMode() {
+            const equal = vlsmMode.value === 'equal';
+            document.getElementById('vlsmReqWrap').classList.toggle('hidden', equal);
+            document.getElementById('vlsmCountWrap').classList.toggle('hidden', !equal);
+            runVlsm();
+        }
+
+        document.getElementById('vlsmBtn').addEventListener('click', runVlsm);
+        vlsmMode.addEventListener('change', syncVlsmMode);
+        [vlsmNet, vlsmCount].forEach((el) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') runVlsm(); }));
+        document.getElementById('vlsmCopyBtn').addEventListener('click', () => {
+            if (!vlsmText) { showToast('Brak wyniku do skopiowania.'); return; }
+            copyTextToClipboard(vlsmText, 'Skopiowano wynik podziału!');
+        });
+
+        // ================= Konwerter =================
+        const convInput = document.getElementById('convInput');
+        const convError = document.getElementById('convError');
+        const convResults = document.getElementById('convResults');
+
+        function intToBinDotted(n) {
+            return n.toString(2).padStart(32, '0').match(/.{8}/g).join('.');
+        }
+
+        function parseConv(v) {
+            if (/^\/\d{1,2}$/.test(v)) {
+                const c = Number(v.slice(1));
+                if (c > 32) return { error: 'Prefiks CIDR musi być w zakresie /0 – /32.' };
+                return { n: cidrToMaskInt(c) };
+            }
+            if (/^[01]{8}(\.[01]{8}){3}$/.test(v) || /^[01]{32}$/.test(v)) {
+                return { n: parseInt(v.replace(/\./g, ''), 2) >>> 0 };
+            }
+            if (/^\d{1,3}(\.\d{1,3}){3}$/.test(v)) {
+                const parts = v.split('.');
+                if (parts.some((o) => Number(o) > 255)) return { error: 'Oktety muszą mieścić się w zakresie 0–255.' };
+                return { n: ipToInt(parts.map(Number).join('.')) };
+            }
+            if (/^0x[0-9a-f]{1,8}$/i.test(v)) return { n: parseInt(v, 16) >>> 0 };
+            if (/^\d{1,10}$/.test(v)) {
+                const n = Number(v);
+                if (n > 4294967295) return { error: 'Liczba całkowita musi być mniejsza niż 4294967296 (2³²).' };
+                return { n };
+            }
+            return { error: 'Nie rozpoznano formatu. Użyj postaci dziesiętnej z kropkami, binarnej (32 bity), /CIDR, 0x… lub liczby całkowitej.' };
+        }
+
+        function convCard(label, value, note) {
+            return `<div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">${label}</div>
+                    <div class="mt-1 font-mono text-base sm:text-lg font-bold break-all select-all">${escapeHtml(value)}</div>
+                    ${note ? `<div class="mt-1 text-xs text-slate-500 dark:text-slate-400">${escapeHtml(note)}</div>` : ''}
+                </div>
+                <button type="button" data-copy="${escapeHtml(value)}" aria-label="Kopiuj" class="p-2.5 rounded-lg text-slate-400 hover:text-indigo-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                </button>
+            </div>`;
+        }
+
+        function runConv() {
+            const v = convInput.value.trim();
+            convResults.innerHTML = '';
+            if (!v) { convError.classList.add('hidden'); return; }
+            const r = parseConv(v);
+            if (r.error) {
+                convError.textContent = r.error;
+                convError.classList.remove('hidden');
+                return;
+            }
+            convError.classList.add('hidden');
+            const n = r.n;
+            const inv = (~n) >>> 0;
+            const isMask = (inv & (inv + 1)) === 0; // ciągłe jedynki od lewej
+            let maskNote = 'To nie jest poprawna maska podsieci (jedynki nie są ciągłe).';
+            if (isMask) {
+                let ones = 0;
+                for (let i = 0; i < 32; i++) if ((n >>> i) & 1) ones++;
+                maskNote = `Poprawna maska podsieci: /${ones}`;
+            }
+            convResults.innerHTML =
+                convCard('Dziesiętnie', intToIp(n)) +
+                convCard('Binarnie', intToBinDotted(n)) +
+                convCard('Szesnastkowo', '0x' + n.toString(16).toUpperCase().padStart(8, '0')) +
+                convCard('Liczba całkowita', String(n)) +
+                convCard('Odwrotność bitowa (wildcard)', intToIp(inv), maskNote);
+        }
+
+        convInput.addEventListener('input', runConv);
+        document.querySelectorAll('.conv-preset').forEach((b) => b.addEventListener('click', () => {
+            convInput.value = b.dataset.conv;
+            runConv();
+        }));
+        convResults.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-copy]');
+            if (btn) copyTextToClipboard(btn.dataset.copy, `Skopiowano: ${btn.dataset.copy}`);
+        });
+
+        // Rejestracja service workera (PWA / offline)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW:', e));
+            });
+        }
 
         // Inicjalizacja aplikacji po załadowaniu strony
         window.addEventListener('DOMContentLoaded', () => {
             populateMaskSelect();
             calculate(false);
+            runVlsm();
+            runConv();
+            let saved = 'calc';
+            try { saved = localStorage.getItem('tab') || 'calc'; } catch (e) {}
+            setTab(saved);
         });
     </script>
 </body>

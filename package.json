@@ -1,0 +1,11 @@
+{
+  "name": "kalkulator-sieciowy-ipv4",
+  "private": true,
+  "description": "Kalkulator IPv4 do nauki CCNA (PWA)",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i src/input.css -o style.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}
