@@ -3,6 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b0f19">
+    <meta name="description" content="Kalkulator podsieci IPv4 do nauki CCNA">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Kalkulator IPv4">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <title>Kalkulator Sieciowy IPv4 & Podsieci</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -791,6 +800,13 @@
         themeToggle.addEventListener('click', () => {
             document.documentElement.classList.toggle('dark');
         });
+
+        // Rejestracja service workera (PWA / offline)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW:', e));
+            });
+        }
 
         // Inicjalizacja aplikacji po załadowaniu strony
         window.addEventListener('DOMContentLoaded', () => {
