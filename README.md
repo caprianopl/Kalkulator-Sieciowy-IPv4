@@ -12,7 +12,7 @@ Mały pomocnik do nauki **CCNA** – kalkulator podsieci IPv4 działający w prz
 - klasa adresu (A–E) oraz typ: prywatny (RFC 1918), loopback, link-local (APIPA), CGNAT, multicast, publiczny
 - **zapis binarny** z kolorowym podziałem na bity sieci i hosta
 - kopiowanie pojedynczych wartości oraz całego raportu
-- osobna zakładka **Komendy Cisco** z podglądem i kopiowaniem (przejście z kalkulatora i z podziału VLSM jednym przyciskiem): `ip address`, OSPF `network … area 0`, standardowa ACL i trasa statyczna (także zbiorczo dla podziału VLSM, z obiema stronami łączy /30)
+- osobna zakładka **Komendy Cisco** (do wklejenia w CLI Packet Tracera: `enable`, `configure terminal`, … `write memory`; konfigurowalna nazwa interfejsu; lista ustawień komputerów: maska, brama, adresy PC) z podglądem i kopiowaniem (przejście z kalkulatora i z podziału VLSM jednym przyciskiem): `ip address`, OSPF `network … area 0`, standardowa ACL i trasa statyczna (także zbiorczo dla podziału VLSM, z obiema stronami łączy /30)
 - **Podział / VLSM:** podział sieci według liczby hostów (np. `LAN A: 100`) lub na N równych podsieci; wpis z łańcuchem routerów (`Łącze R1-R2-R3`) można rozbić na osobne łącza punkt-punkt `/30` (bez switcha) albo potraktować jako jeden wspólny segment (przez switch) – wybór przełącznikiem
 - **Konwerter:** dziesiętnie ↔ binarnie ↔ hex ↔ liczba całkowita, `/CIDR` ↔ maska, sprawdzanie poprawności maski
 - motyw jasny / ciemny (zapamiętywany, domyślnie wg systemu), interfejs po polsku, układ dopasowany do telefonu
