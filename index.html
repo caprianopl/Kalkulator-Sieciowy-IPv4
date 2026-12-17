@@ -387,12 +387,12 @@
                 </div>
 
                 <div id="vlsmReqWrap">
-                    <label for="vlsmReq" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wymagania – jedna podsieć w wierszu (<span class="font-mono">nazwa: hosty</span> lub samo <span class="font-mono">hosty</span>)</label>
+                    <label for="vlsmReq" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wymagania – jedna podsieć w wierszu (<span class="font-mono">nazwa: hosty</span> lub samo <span class="font-mono">hosty</span>). Wpis <span class="font-mono">Łącze R1-R2-R3</span> tworzy osobne łącza /30: R1-R2 i R2-R3.</label>
                     <textarea id="vlsmReq" rows="5" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"
-                        class="w-full font-mono text-base px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">LAN A: 100
-LAN B: 50
-LAN C: 20
-Łącze R1-R2: 2</textarea>
+                        class="w-full font-mono text-base px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">LAN1: 50
+LAN2: 20
+LAN3: 10
+Łącze R1-R2-R3</textarea>
                 </div>
 
                 <div id="vlsmCountWrap" class="hidden">
@@ -1021,12 +1021,26 @@ LAN C: 20
                 const lines = vlsmReq.value.split('\n').map((l) => l.trim()).filter(Boolean);
                 if (!lines.length) return showVlsmError('Wpisz co najmniej jedną podsieć (np. "LAN A: 100").');
                 const reqs = [];
+                const chainRe = /[A-Za-z]+\d+(?:\s*[-–—]\s*[A-Za-z]+\d+){2,}/;
                 for (let i = 0; i < lines.length; i++) {
+                    // Łańcuch routerów (np. "Łącze R1-R2-R3") → osobne łącza punkt-punkt /30 dla każdej pary
+                    const chain = lines[i].match(chainRe);
+                    if (chain) {
+                        const routers = chain[0].split(/\s*[-–—]\s*/);
+                        const links = [];
+                        for (let k = 0; k < routers.length - 1; k++) {
+                            const pair = routers[k] + '-' + routers[k + 1];
+                            links.push(pair);
+                            reqs.push({ name: lines[i].replace(/\s*[:=;]\s*\d+\s*$/, '').replace(chain[0], pair), need: 2, bits: 2, idx: reqs.length });
+                        }
+                        notes.push(`„${lines[i].replace(/\s*[:=;]\s*\d+\s*$/, '')}” rozbito na łącza punkt-punkt /30: ${links.join(', ')}.`);
+                        continue;
+                    }
                     const m = lines[i].match(/^(?:(.*?)\s*[:=;]\s*)?(\d+)$/);
                     if (!m) return showVlsmError(`Wiersz ${i + 1} ("${lines[i]}"): użyj formatu "nazwa: liczba hostów" lub samej liczby.`);
                     const hosts = Number(m[2]);
                     if (hosts < 1 || hosts > 4294967294) return showVlsmError(`Wiersz ${i + 1}: liczba hostów musi być większa od 0 i mniejsza niż 2³².`);
-                    reqs.push({ name: (m[1] || '').trim() || `Podsieć ${i + 1}`, need: hosts, bits: bitsFor(hosts + 2), idx: i });
+                    reqs.push({ name: (m[1] || '').trim() || `Podsieć ${i + 1}`, need: hosts, bits: bitsFor(hosts + 2), idx: reqs.length });
                 }
                 reqs.sort((a, b) => b.bits - a.bits || a.idx - b.idx);
 
