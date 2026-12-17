@@ -365,6 +365,18 @@
                 </div>
             </section>
 
+
+            <!-- Komendy Cisco IOS -->
+            <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Komendy Cisco IOS</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Gotowe do wklejenia dla tej sieci. Wartości w <span class="font-mono">&lt;nawiasach&gt;</span> uzupełnij sam.</p>
+                    </div>
+                    <button id="copyCiscoBtn" type="button" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition border border-slate-200 dark:border-slate-700">Kopiuj</button>
+                </div>
+                <pre id="ciscoCmds" class="mt-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono text-xs sm:text-sm overflow-x-auto whitespace-pre select-all"></pre>
+            </section>
         </div>
         </div><!-- /tab-calc -->
 
@@ -423,6 +435,7 @@ LAN3: 10
 
                 <div class="flex flex-col sm:flex-row gap-3">
                     <button id="vlsmBtn" type="button" class="sm:w-48 py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold shadow-md shadow-indigo-500/20 transition">Oblicz podział</button>
+                    <button id="vlsmCiscoBtn" type="button" class="sm:w-56 py-3.5 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium border border-slate-200 dark:border-slate-700 transition">Kopiuj komendy Cisco</button>
                     <button id="vlsmCopyBtn" type="button" class="sm:w-48 py-3.5 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium border border-slate-200 dark:border-slate-700 transition">Kopiuj wynik</button>
                 </div>
 
@@ -475,6 +488,7 @@ LAN3: 10
 
         // Aktualny stan obliczeń (do eksportu raportu)
         let currentReport = {};
+        let ciscoText = '';
 
         /**
          * Konwersja 32-bitowej liczby bez znaku na zapis IPv4 (xxx.xxx.xxx.xxx)
@@ -709,6 +723,8 @@ LAN3: 10
                     errorBox.classList.remove('hidden');
                     resultsContainer.classList.add('opacity-40', 'pointer-events-none');
                     currentReport = {};
+                    ciscoText = '';
+                    document.getElementById('ciscoCmds').textContent = '';
                     return;
                 }
 
@@ -796,6 +812,27 @@ LAN3: 10
                 renderBinaryRow('binMaskBits', maskInt, parsed.cidr);
                 renderBinaryRow('binNetBits', networkInt, parsed.cidr);
                 renderBinaryRow('binBcastBits', broadcastInt, parsed.cidr);
+
+                // Komendy Cisco
+                ciscoText = [
+                    '! Adres interfejsu (np. pierwszy host jako brama)',
+                    'interface <interfejs>',
+                    ` ip address ${firstHostStr} ${maskStr}`,
+                    ' no shutdown',
+                    '!',
+                    '! OSPF',
+                    'router ospf 1',
+                    ` network ${networkStr} ${wildcardStr} area 0`,
+                    '!',
+                    '! Standardowa lista ACL',
+                    parsed.cidr === 0
+                        ? 'access-list 10 permit any'
+                        : `access-list 10 permit ${networkStr} ${wildcardStr}`,
+                    '!',
+                    '! Trasa statyczna',
+                    `ip route ${networkStr} ${maskStr} <next-hop>`
+                ].join('\n');
+                document.getElementById('ciscoCmds').textContent = ciscoText;
 
                 // Zapisanie danych do raportu tekstowego
                 currentReport = {
@@ -893,6 +930,11 @@ LAN3: 10
             });
         });
 
+        document.getElementById('copyCiscoBtn').addEventListener('click', () => {
+            if (!ciscoText) { showToast('Brak poprawnych danych do skopiowania.'); return; }
+            copyTextToClipboard(ciscoText, 'Skopiowano komendy Cisco!');
+        });
+
         // Kopiowanie pełnego raportu tekstowego
         copyAllBtn.addEventListener('click', () => {
             if (!currentReport.network) { showToast('Brak poprawnych danych do skopiowania.'); return; }
@@ -967,6 +1009,7 @@ LAN3: 10
         const vlsmError = document.getElementById('vlsmError');
         const vlsmResults = document.getElementById('vlsmResults');
         let vlsmText = '';
+        let vlsmCisco = '';
 
         function subnetInfo(net, prefix) {
             const size = Math.pow(2, 32 - prefix);
@@ -1016,12 +1059,14 @@ LAN3: 10
             vlsmError.classList.remove('hidden');
             vlsmResults.innerHTML = '';
             vlsmText = '';
+            vlsmCisco = '';
         }
 
         function runVlsm() {
             vlsmError.classList.add('hidden');
             vlsmResults.innerHTML = '';
             vlsmText = '';
+            vlsmCisco = '';
 
             const base = parseCidrStr(vlsmNet.value);
             if (base.error) return showVlsmError(base.error);
@@ -1120,6 +1165,25 @@ LAN3: 10
                 const i = subnetInfo(r.net, r.prefix);
                 return `${r.name}: ${intToIp(i.net)}/${i.prefix} | maska ${i.mask} | hosty ${i.first} – ${i.last} | broadcast ${i.bcast}`;
             }), ...notes].join('\n');
+
+            // Komendy Cisco: pierwszy host jako adres routera/bramy; dla łączy /30 z parą routerów – oba końce
+            const cmds = [`! Podział ${intToIp(start)}/${base.cidr}`];
+            rows.forEach((r) => {
+                const i = subnetInfo(r.net, r.prefix);
+                const pair = r.prefix === 30 && r.name.match(/([A-Za-z]+\d+)\s*[-–—]\s*([A-Za-z]+\d+)/);
+                cmds.push('!', `! ${r.name} – ${intToIp(i.net)}/${i.prefix}`);
+                if (pair) {
+                    cmds.push(`! ${pair[1]}:`, 'interface <interfejs>', ` ip address ${i.first} ${i.mask}`, ' no shutdown',
+                              `! ${pair[2]}:`, 'interface <interfejs>', ` ip address ${i.last} ${i.mask}`, ' no shutdown');
+                } else {
+                    cmds.push('interface <interfejs>', ` ip address ${i.first} ${i.mask}`, ' no shutdown');
+                }
+            });
+            cmds.push('!', '! OSPF (dla każdej podsieci)', 'router ospf 1');
+            rows.forEach((r) => {
+                cmds.push(` network ${intToIp(r.net)} ${intToIp((~cidrToMaskInt(r.prefix)) >>> 0)} area 0`);
+            });
+            vlsmCisco = cmds.join('\n');
         }
 
         function syncVlsmMode() {
@@ -1139,6 +1203,10 @@ LAN3: 10
             clearTimeout(vlsmTimer);
             vlsmTimer = setTimeout(runVlsm, 600);
         }));
+        document.getElementById('vlsmCiscoBtn').addEventListener('click', () => {
+            if (!vlsmCisco) { showToast('Brak wyniku do skopiowania.'); return; }
+            copyTextToClipboard(vlsmCisco, 'Skopiowano komendy Cisco!');
+        });
         document.getElementById('vlsmCopyBtn').addEventListener('click', () => {
             if (!vlsmText) { showToast('Brak wyniku do skopiowania.'); return; }
             copyTextToClipboard(vlsmText, 'Skopiowano wynik podziału!');
