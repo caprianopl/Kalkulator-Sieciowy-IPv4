@@ -1,6 +1,6 @@
 // Service worker: działanie offline po pierwszym wejściu.
 // Zmień VERSION po każdej edycji plików, aby wymusić odświeżenie cache.
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE = `kalkulator-ipv4-${VERSION}`;
 const CORE = [
   './',
