@@ -439,7 +439,7 @@ LAN3: 10
                     <label for="convInput" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wartość do konwersji</label>
                     <input type="text" id="convInput" value="255.255.255.240" inputmode="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"
                         class="w-full font-mono text-base px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
-                    <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Akceptowane formaty: <span class="font-mono">192.168.1.1</span>, <span class="font-mono">11000000.10101000.00000001.00000001</span>, <span class="font-mono">/28</span>, <span class="font-mono">0xC0A80101</span> oraz liczba całkowita (0 – 4294967295).</p>
+                    <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Akceptowane formaty: <span class="font-mono">192.168.1.1</span>, <span class="font-mono">11000000.10101000.00000001.00000001</span> (kropki lub spacje), <span class="font-mono">/28</span>, <span class="font-mono">0xC0A80101</span> oraz liczba całkowita (0 – 4294967295).</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button type="button" data-conv="192.168.1.1" class="conv-preset font-mono text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 dark:bg-slate-800 dark:hover:bg-indigo-950/60 dark:text-slate-300 dark:hover:text-indigo-400 border border-slate-200 dark:border-slate-700 transition">192.168.1.1</button>
@@ -1142,8 +1142,17 @@ LAN3: 10
                 if (c > 32) return { error: 'Prefiks CIDR musi być w zakresie /0 – /32.' };
                 return { n: cidrToMaskInt(c) };
             }
-            if (/^[01]{8}(\.[01]{8}){3}$/.test(v) || /^[01]{32}$/.test(v)) {
-                return { n: parseInt(v.replace(/\./g, ''), 2) >>> 0 };
+            // Zapis binarny: kropki lub spacje między oktetami, grupy krótsze niż 8 bitów są dopełniane zerami z lewej.
+            // Rozpoznawany, gdy są separatory i jakaś grupa ma min. 4 cyfry (dziesiętny oktet nie ma 4 cyfr), albo gdy to równo 32 bity.
+            if (/^[01.\s]+$/.test(v) && (/^[01]{32}$/.test(v) || (/[.\s]/.test(v) && /[01]{4}/.test(v)))) {
+                const groups = v.split(/[.\s]+/).filter(Boolean);
+                const bitCount = groups.join('').length;
+                if (groups.length === 1) return { n: parseInt(groups[0], 2) >>> 0 };
+                const tooLong = groups.findIndex((g) => g.length > 8);
+                if (tooLong >= 0) return { error: `Oktet nr ${tooLong + 1} ma ${groups[tooLong].length} bitów – maksymalnie 8.` };
+                if (groups.length > 4) return { error: `Za dużo oktetów (${groups.length}) – adres IPv4 ma 4 oktety po 8 bitów.` };
+                if (groups.length < 4) return { error: `Wpisano ${groups.length} z 4 oktetów (${bitCount} z 32 bitów) – dopisz brakujące.` };
+                return { n: parseInt(groups.map((g) => g.padStart(8, '0')).join(''), 2) >>> 0 };
             }
             if (/^\d{1,3}(\.\d{1,3}){3}$/.test(v)) {
                 const parts = v.split('.');
