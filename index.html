@@ -1049,7 +1049,12 @@ LAN3: 10
                     if (chain) {
                         const routers = chain[0].split(/\s*[-–—]\s*/);
                         const numM = lines[i].match(/[:=;]\s*(\d+)\s*$/);
-                        const label = lines[i].replace(/\s*[:=;]\s*\d+\s*$/, '');
+                        // tekst przed i po łańcuchu; dwukropek tuż przed łańcuchem ("Łącze: R1-R2-R3") jest pomijany
+                        const at = lines[i].indexOf(chain[0]);
+                        const before = lines[i].slice(0, at).replace(/\s*[:=;]\s*$/, '').trim();
+                        const after = lines[i].slice(at + chain[0].length).replace(/\s*[:=;]\s*\d+\s*$/, '').trim();
+                        const nameWith = (c) => [before, c, after].filter(Boolean).join(' ');
+                        const label = nameWith(chain[0]);
                         if (chainMode === 'shared') {
                             const hosts = numM ? Number(numM[1]) : routers.length;
                             if (hosts < 1) return showVlsmError(`Wiersz ${i + 1}: liczba hostów musi być większa od 0.`);
@@ -1060,14 +1065,20 @@ LAN3: 10
                             for (let k = 0; k < routers.length - 1; k++) {
                                 const pair = routers[k] + '-' + routers[k + 1];
                                 links.push(pair);
-                                reqs.push({ name: label.replace(chain[0], pair), need: 2, bits: 2, idx: reqs.length });
+                                reqs.push({ name: nameWith(pair), need: 2, bits: 2, idx: reqs.length });
                             }
                             notes.push(`„${label}” rozbito na łącza punkt-punkt /30: ${links.join(', ')}.`);
                         }
                         continue;
                     }
                     const m = lines[i].match(/^(?:(.*?)\s*[:=;]\s*)?(\d+)$/);
-                    if (!m) return showVlsmError(`Wiersz ${i + 1} ("${lines[i]}"): użyj formatu "nazwa: liczba hostów" lub samej liczby.`);
+                    if (!m) {
+                        const colon = lines[i].match(/^(.*?)\s*[:=;]\s*(.*)$/);
+                        if (colon && colon[2]) {
+                            return showVlsmError(`Wiersz ${i + 1} („${lines[i]}”): po dwukropku oczekiwana jest liczba hostów, a jest „${colon[2]}”. Dla łącza routerów wpisz np. „Łącze R1-R2-R3” (bez dwukropka).`);
+                        }
+                        return showVlsmError(`Wiersz ${i + 1} („${lines[i]}”): użyj formatu „nazwa: liczba hostów”, samej liczby albo łańcucha routerów, np. „Łącze R1-R2-R3”.`);
+                    }
                     const hosts = Number(m[2]);
                     if (hosts < 1 || hosts > 4294967294) return showVlsmError(`Wiersz ${i + 1}: liczba hostów musi być większa od 0 i mniejsza niż 2³².`);
                     reqs.push({ name: (m[1] || '').trim() || `Podsieć ${i + 1}`, need: hosts, bits: bitsFor(hosts + 2), idx: reqs.length });
@@ -1122,6 +1133,12 @@ LAN3: 10
         document.querySelectorAll('input[name="chainMode"]').forEach((r) => r.addEventListener('change', runVlsm));
         vlsmMode.addEventListener('change', syncVlsmMode);
         [vlsmNet, vlsmCount].forEach((el) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') runVlsm(); }));
+        // Przeliczanie na bieżąco (z opóźnieniem, żeby błędy nie migały podczas pisania)
+        let vlsmTimer;
+        [vlsmNet, vlsmReq, vlsmCount].forEach((el) => el.addEventListener('input', () => {
+            clearTimeout(vlsmTimer);
+            vlsmTimer = setTimeout(runVlsm, 600);
+        }));
         document.getElementById('vlsmCopyBtn').addEventListener('click', () => {
             if (!vlsmText) { showToast('Brak wyniku do skopiowania.'); return; }
             copyTextToClipboard(vlsmText, 'Skopiowano wynik podziału!');
