@@ -57,26 +57,26 @@
 
     <!-- Nagłówek -->
     <header class="border-b border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md sticky top-0 z-30">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
                     </svg>
                 </div>
                 <div>
-                    <h1 class="text-lg sm:text-xl font-bold tracking-tight">Kalkulator IPv4</h1>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Analiza podsieci, masek CIDR i zapisu binarnego</p>
+                    <h1 class="text-base sm:text-xl font-bold tracking-tight leading-tight whitespace-nowrap">Kalkulator IPv4</h1>
+                    <p class="text-[11px] sm:text-xs leading-tight whitespace-nowrap text-slate-500 dark:text-slate-400"><span class="hidden sm:inline">Analiza podsieci, masek CIDR i zapisu binarnego · </span>Zaprojektował Paweł Kaprian</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 sm:gap-3">
-                <button id="installBtn" type="button" class="hidden items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-md shadow-indigo-500/20" title="Zainstaluj aplikację">
+            <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                <button id="installBtn" type="button" class="hidden items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-md shadow-indigo-500/20" title="Zainstaluj aplikację" aria-label="Zainstaluj aplikację">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"></path></svg>
-                    <span>Zainstaluj</span>
+                    <span class="hidden min-[420px]:inline">Zainstaluj</span>
                 </button>
 
-                <button id="copyAllBtn" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition border border-slate-200 dark:border-slate-700" title="Kopiuj pełne podsumowanie">
+                <button id="copyAllBtn" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition border border-slate-200 dark:border-slate-700" title="Kopiuj pełne podsumowanie">
                     <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
                     </svg>
@@ -84,7 +84,7 @@
                 </button>
 
                 <!-- Przełącznik motywu -->
-                <button id="themeToggle" aria-label="Przełącz motyw" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition border border-slate-200 dark:border-slate-700">
+                <button id="themeToggle" aria-label="Przełącz motyw" class="p-2 sm:p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition border border-slate-200 dark:border-slate-700">
                     <!-- Ikona Słońca (widoczna w ciemnym motywie) -->
                     <svg id="sunIcon" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
@@ -104,8 +104,9 @@
         <!-- Zakładki -->
         <nav role="tablist" aria-label="Narzędzia" class="flex gap-1 p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-x-auto">
             <button type="button" role="tab" data-tab="calc" class="tab-btn flex-1 whitespace-nowrap px-3 py-2.5 text-sm font-semibold rounded-xl transition">Kalkulator</button>
-            <button type="button" role="tab" data-tab="vlsm" class="tab-btn flex-1 whitespace-nowrap px-3 py-2.5 text-sm font-semibold rounded-xl transition">Podział / VLSM</button>
+            <button type="button" role="tab" data-tab="vlsm" class="tab-btn flex-1 whitespace-nowrap px-3 py-2.5 text-sm font-semibold rounded-xl transition"><span class="sm:hidden">VLSM</span><span class="hidden sm:inline">Podział / VLSM</span></button>
             <button type="button" role="tab" data-tab="conv" class="tab-btn flex-1 whitespace-nowrap px-3 py-2.5 text-sm font-semibold rounded-xl transition">Konwerter</button>
+            <button type="button" role="tab" data-tab="cisco" class="tab-btn flex-1 whitespace-nowrap px-3 py-2.5 text-sm font-semibold rounded-xl transition"><span class="sm:hidden">Cisco</span><span class="hidden sm:inline">Komendy Cisco</span></button>
         </nav>
 
         <div id="tab-calc" class="space-y-6">
@@ -366,16 +367,13 @@
             </section>
 
 
-            <!-- Komendy Cisco IOS -->
-            <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
-                <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-                    <div>
-                        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Komendy Cisco IOS</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Gotowe do wklejenia dla tej sieci. Wartości w <span class="font-mono">&lt;nawiasach&gt;</span> uzupełnij sam.</p>
-                    </div>
-                    <button id="copyCiscoBtn" type="button" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition border border-slate-200 dark:border-slate-700">Kopiuj</button>
+            <!-- Przejście do komend Cisco -->
+            <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Komendy Cisco IOS</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Gotowe komendy dla tej sieci: adres interfejsu, OSPF, ACL i trasa statyczna.</p>
                 </div>
-                <pre id="ciscoCmds" class="mt-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono text-xs sm:text-sm overflow-x-auto whitespace-pre select-all"></pre>
+                <button id="goCiscoCalcBtn" type="button" class="shrink-0 py-3 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold shadow-md shadow-indigo-500/20 transition">Przejdź do komend →</button>
             </section>
         </div>
         </div><!-- /tab-calc -->
@@ -435,7 +433,7 @@ LAN3: 10
 
                 <div class="flex flex-col sm:flex-row gap-3">
                     <button id="vlsmBtn" type="button" class="sm:w-48 py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold shadow-md shadow-indigo-500/20 transition">Oblicz podział</button>
-                    <button id="vlsmCiscoBtn" type="button" class="sm:w-56 py-3.5 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium border border-slate-200 dark:border-slate-700 transition">Kopiuj komendy Cisco</button>
+                    <button id="vlsmCiscoBtn" type="button" class="sm:w-56 py-3.5 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium border border-slate-200 dark:border-slate-700 transition">Przejdź do komend →</button>
                     <button id="vlsmCopyBtn" type="button" class="sm:w-48 py-3.5 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium border border-slate-200 dark:border-slate-700 transition">Kopiuj wynik</button>
                 </div>
 
@@ -464,12 +462,37 @@ LAN3: 10
             </section>
             <section id="convResults" class="grid grid-cols-1 md:grid-cols-2 gap-4"></section>
         </div>
+
+        <!-- ========== KOMENDY CISCO ========== -->
+        <div id="tab-cisco" class="hidden space-y-6">
+            <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Komendy Cisco IOS</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Podgląd gotowych komend. Wartości w <span class="font-mono">&lt;nawiasach&gt;</span> uzupełnij sam. Pierwszy host jest adresem routera (bramą).</p>
+                </div>
+
+                <div class="flex gap-1 p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-950 border border-slate-200 dark:border-slate-800" role="group" aria-label="Źródło komend">
+                    <button type="button" data-src="calc" class="src-btn flex-1 px-3 py-2.5 text-sm font-semibold rounded-xl transition">Z kalkulatora</button>
+                    <button type="button" data-src="vlsm" class="src-btn flex-1 px-3 py-2.5 text-sm font-semibold rounded-xl transition">Z podziału VLSM</button>
+                </div>
+
+                <div id="ciscoSourceInfo" class="text-xs font-mono text-slate-500 dark:text-slate-400"></div>
+
+                <div id="ciscoEmpty" class="hidden p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-sm"></div>
+                <pre id="ciscoCmds" class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono text-xs sm:text-sm overflow-x-auto whitespace-pre select-all"></pre>
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button id="copyCiscoBtn" type="button" class="sm:w-56 py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold shadow-md shadow-indigo-500/20 transition">Kopiuj komendy</button>
+                    <button id="ciscoBackBtn" type="button" class="sm:w-56 py-3.5 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium border border-slate-200 dark:border-slate-700 transition">← Wróć do źródła</button>
+                </div>
+            </section>
+        </div>
     </main>
 
     <!-- Stopka -->
     <footer class="border-t border-slate-200 dark:border-slate-800/80 py-5 mt-8">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <div>Kalkulator Podsieci IPv4 &bull; Obliczenia wykonywane lokalnie w przeglądarce</div>
+            <div>Kalkulator Podsieci IPv4 &bull; Zaprojektował Paweł Kaprian &bull; Obliczenia lokalnie w przeglądarce</div>
             <div class="font-mono">RFC 1918 &bull; RFC 3021 (/31) &bull; CIDR</div>
         </div>
     </footer>
@@ -724,7 +747,7 @@ LAN3: 10
                     resultsContainer.classList.add('opacity-40', 'pointer-events-none');
                     currentReport = {};
                     ciscoText = '';
-                    document.getElementById('ciscoCmds').textContent = '';
+                    refreshCisco();
                     return;
                 }
 
@@ -832,7 +855,7 @@ LAN3: 10
                     '! Trasa statyczna',
                     `ip route ${networkStr} ${maskStr} <next-hop>`
                 ].join('\n');
-                document.getElementById('ciscoCmds').textContent = ciscoText;
+                refreshCisco();
 
                 // Zapisanie danych do raportu tekstowego
                 currentReport = {
@@ -930,11 +953,6 @@ LAN3: 10
             });
         });
 
-        document.getElementById('copyCiscoBtn').addEventListener('click', () => {
-            if (!ciscoText) { showToast('Brak poprawnych danych do skopiowania.'); return; }
-            copyTextToClipboard(ciscoText, 'Skopiowano komendy Cisco!');
-        });
-
         // Kopiowanie pełnego raportu tekstowego
         copyAllBtn.addEventListener('click', () => {
             if (!currentReport.network) { showToast('Brak poprawnych danych do skopiowania.'); return; }
@@ -963,7 +981,7 @@ LAN3: 10
 
 
         // ================= Zakładki =================
-        const TABS = ['calc', 'vlsm', 'conv'];
+        const TABS = ['calc', 'vlsm', 'conv', 'cisco'];
         const TAB_ACTIVE = ['bg-white', 'dark:bg-slate-800', 'text-indigo-600', 'dark:text-indigo-400', 'shadow-sm'];
         const TAB_INACTIVE = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-200'];
 
@@ -977,9 +995,55 @@ LAN3: 10
                 btn.classList.add(...(active ? TAB_ACTIVE : TAB_INACTIVE));
             });
             copyAllBtn.classList.toggle('hidden', tab !== 'calc');
+            if (tab === 'cisco') refreshCisco();
             try { localStorage.setItem('tab', tab); } catch (e) {}
         }
         document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
+
+        // ================= Komendy Cisco (zakładka z podglądem) =================
+        let ciscoSource = 'calc';
+        let ciscoBackTab = 'calc';
+        const ciscoLabels = {
+            calc: { name: 'kalkulatora', tab: 'calc', empty: 'Brak komend – wpisz poprawny adres w zakładce Kalkulator.' },
+            vlsm: { name: 'podziału VLSM', tab: 'vlsm', empty: 'Brak komend – popraw dane w zakładce Podział / VLSM (jest tam błąd).' }
+        };
+
+        function refreshCisco() {
+            const pre = document.getElementById('ciscoCmds');
+            if (!pre) return;
+            const text = ciscoSource === 'calc' ? ciscoText : vlsmCisco;
+            const meta = ciscoLabels[ciscoSource];
+            pre.textContent = text;
+            pre.classList.toggle('hidden', !text);
+            const empty = document.getElementById('ciscoEmpty');
+            empty.textContent = meta.empty;
+            empty.classList.toggle('hidden', !!text);
+            document.getElementById('ciscoSourceInfo').textContent = text ? `Źródło: ${meta.name}` : '';
+            document.getElementById('copyCiscoBtn').disabled = !text;
+            document.getElementById('copyCiscoBtn').classList.toggle('opacity-50', !text);
+            document.getElementById('ciscoBackBtn').textContent = `← Wróć do ${ciscoSource === 'calc' ? 'kalkulatora' : 'podziału'}`;
+            document.querySelectorAll('.src-btn').forEach((btn) => {
+                const active = btn.dataset.src === ciscoSource;
+                btn.classList.remove(...TAB_ACTIVE, ...TAB_INACTIVE);
+                btn.classList.add(...(active ? TAB_ACTIVE : TAB_INACTIVE));
+            });
+        }
+
+        function goCisco(source) {
+            ciscoSource = source;
+            setTab('cisco');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        document.querySelectorAll('.src-btn').forEach((btn) => btn.addEventListener('click', () => { ciscoSource = btn.dataset.src; refreshCisco(); }));
+        document.getElementById('goCiscoCalcBtn').addEventListener('click', () => goCisco('calc'));
+        document.getElementById('vlsmCiscoBtn').addEventListener('click', () => goCisco('vlsm'));
+        document.getElementById('ciscoBackBtn').addEventListener('click', () => setTab(ciscoLabels[ciscoSource].tab));
+        document.getElementById('copyCiscoBtn').addEventListener('click', () => {
+            const text = ciscoSource === 'calc' ? ciscoText : vlsmCisco;
+            if (!text) { showToast('Brak komend do skopiowania.'); return; }
+            copyTextToClipboard(text, 'Skopiowano komendy Cisco!');
+        });
 
         // ================= Wspólne =================
         function escapeHtml(t) {
@@ -1060,6 +1124,7 @@ LAN3: 10
             vlsmResults.innerHTML = '';
             vlsmText = '';
             vlsmCisco = '';
+            refreshCisco();
         }
 
         function runVlsm() {
@@ -1184,6 +1249,7 @@ LAN3: 10
                 cmds.push(` network ${intToIp(r.net)} ${intToIp((~cidrToMaskInt(r.prefix)) >>> 0)} area 0`);
             });
             vlsmCisco = cmds.join('\n');
+            refreshCisco();
         }
 
         function syncVlsmMode() {
@@ -1203,10 +1269,6 @@ LAN3: 10
             clearTimeout(vlsmTimer);
             vlsmTimer = setTimeout(runVlsm, 600);
         }));
-        document.getElementById('vlsmCiscoBtn').addEventListener('click', () => {
-            if (!vlsmCisco) { showToast('Brak wyniku do skopiowania.'); return; }
-            copyTextToClipboard(vlsmCisco, 'Skopiowano komendy Cisco!');
-        });
         document.getElementById('vlsmCopyBtn').addEventListener('click', () => {
             if (!vlsmText) { showToast('Brak wyniku do skopiowania.'); return; }
             copyTextToClipboard(vlsmText, 'Skopiowano wynik podziału!');
