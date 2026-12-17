@@ -387,12 +387,32 @@
                 </div>
 
                 <div id="vlsmReqWrap">
-                    <label for="vlsmReq" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wymagania – jedna podsieć w wierszu (<span class="font-mono">nazwa: hosty</span> lub samo <span class="font-mono">hosty</span>). Wpis <span class="font-mono">Łącze R1-R2-R3</span> tworzy osobne łącza /30: R1-R2 i R2-R3.</label>
+                    <label for="vlsmReq" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wymagania – jedna podsieć w wierszu (<span class="font-mono">nazwa: hosty</span> lub samo <span class="font-mono">hosty</span>))</label>
                     <textarea id="vlsmReq" rows="5" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"
                         class="w-full font-mono text-base px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">LAN1: 50
 LAN2: 20
 LAN3: 10
 Łącze R1-R2-R3</textarea>
+
+                    <fieldset class="mt-4">
+                        <legend class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Routery w łańcuchu (np. <span class="font-mono">R1-R2-R3</span>)</legend>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-300 dark:border-slate-700 cursor-pointer transition has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10">
+                                <input type="radio" name="chainMode" value="pairs" checked class="mt-1 accent-indigo-600">
+                                <span>
+                                    <span class="block text-sm font-semibold">Osobne łącza /30 (bez switcha)</span>
+                                    <span class="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">Każda para routerów to osobna podsieć z 2 hostami: R1-R2 i R2-R3.</span>
+                                </span>
+                            </label>
+                            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-300 dark:border-slate-700 cursor-pointer transition has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10">
+                                <input type="radio" name="chainMode" value="shared" class="mt-1 accent-indigo-600">
+                                <span>
+                                    <span class="block text-sm font-semibold">Jedna wspólna podsieć (przez switch)</span>
+                                    <span class="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">Wszystkie routery w jednym segmencie. Hosty = liczba routerów (lub liczba po dwukropku).</span>
+                                </span>
+                            </label>
+                        </div>
+                    </fieldset>
                 </div>
 
                 <div id="vlsmCountWrap" class="hidden">
@@ -1021,19 +1041,29 @@ LAN3: 10
                 const lines = vlsmReq.value.split('\n').map((l) => l.trim()).filter(Boolean);
                 if (!lines.length) return showVlsmError('Wpisz co najmniej jedną podsieć (np. "LAN A: 100").');
                 const reqs = [];
+                const chainMode = document.querySelector('input[name="chainMode"]:checked').value;
                 const chainRe = /[A-Za-z]+\d+(?:\s*[-–—]\s*[A-Za-z]+\d+){2,}/;
                 for (let i = 0; i < lines.length; i++) {
-                    // Łańcuch routerów (np. "Łącze R1-R2-R3") → osobne łącza punkt-punkt /30 dla każdej pary
+                    // Łańcuch routerów (np. "Łącze R1-R2-R3"): osobne /30 dla każdej pary albo jeden wspólny segment
                     const chain = lines[i].match(chainRe);
                     if (chain) {
                         const routers = chain[0].split(/\s*[-–—]\s*/);
-                        const links = [];
-                        for (let k = 0; k < routers.length - 1; k++) {
-                            const pair = routers[k] + '-' + routers[k + 1];
-                            links.push(pair);
-                            reqs.push({ name: lines[i].replace(/\s*[:=;]\s*\d+\s*$/, '').replace(chain[0], pair), need: 2, bits: 2, idx: reqs.length });
+                        const numM = lines[i].match(/[:=;]\s*(\d+)\s*$/);
+                        const label = lines[i].replace(/\s*[:=;]\s*\d+\s*$/, '');
+                        if (chainMode === 'shared') {
+                            const hosts = numM ? Number(numM[1]) : routers.length;
+                            if (hosts < 1) return showVlsmError(`Wiersz ${i + 1}: liczba hostów musi być większa od 0.`);
+                            reqs.push({ name: label, need: hosts, bits: bitsFor(hosts + 2), idx: reqs.length });
+                            notes.push(`„${label}” potraktowano jako jeden wspólny segment (${hosts} ${hosts === 1 ? 'host' : (hosts % 10 >= 2 && hosts % 10 <= 4 && (hosts % 100 < 12 || hosts % 100 > 14) ? 'hosty' : 'hostów')}).`);
+                        } else {
+                            const links = [];
+                            for (let k = 0; k < routers.length - 1; k++) {
+                                const pair = routers[k] + '-' + routers[k + 1];
+                                links.push(pair);
+                                reqs.push({ name: label.replace(chain[0], pair), need: 2, bits: 2, idx: reqs.length });
+                            }
+                            notes.push(`„${label}” rozbito na łącza punkt-punkt /30: ${links.join(', ')}.`);
                         }
-                        notes.push(`„${lines[i].replace(/\s*[:=;]\s*\d+\s*$/, '')}” rozbito na łącza punkt-punkt /30: ${links.join(', ')}.`);
                         continue;
                     }
                     const m = lines[i].match(/^(?:(.*?)\s*[:=;]\s*)?(\d+)$/);
@@ -1089,6 +1119,7 @@ LAN3: 10
         }
 
         document.getElementById('vlsmBtn').addEventListener('click', runVlsm);
+        document.querySelectorAll('input[name="chainMode"]').forEach((r) => r.addEventListener('change', runVlsm));
         vlsmMode.addEventListener('change', syncVlsmMode);
         [vlsmNet, vlsmCount].forEach((el) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') runVlsm(); }));
         document.getElementById('vlsmCopyBtn').addEventListener('click', () => {
