@@ -476,6 +476,13 @@ LAN3: 10
                     <button type="button" data-src="vlsm" class="src-btn flex-1 px-3 py-2.5 text-sm font-semibold rounded-xl transition">Z podziału VLSM</button>
                 </div>
 
+                <div>
+                    <label for="ciscoIf" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Nazwa interfejsu</label>
+                    <input type="text" id="ciscoIf" value="GigabitEthernet0/0" inputmode="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"
+                        class="w-full font-mono text-base px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                    <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">W podziale VLSM numer na końcu rośnie z kolejnymi podsieciami (<span class="font-mono">Gi0/0, Gi0/1, …</span>). Dostosuj do portów swoich routerów.</p>
+                </div>
+
                 <div id="ciscoSourceInfo" class="text-xs font-mono text-slate-500 dark:text-slate-400"></div>
 
                 <div id="ciscoEmpty" class="hidden p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-sm"></div>
@@ -485,6 +492,14 @@ LAN3: 10
                     <button id="copyCiscoBtn" type="button" class="sm:w-56 py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold shadow-md shadow-indigo-500/20 transition">Kopiuj komendy</button>
                     <button id="ciscoBackBtn" type="button" class="sm:w-56 py-3.5 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium border border-slate-200 dark:border-slate-700 transition">← Wróć do źródła</button>
                 </div>
+            </section>
+
+            <section id="ciscoPcsWrap" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Ustawienia komputerów</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Do okna <span class="font-mono">PC → Desktop → IP Configuration</span> w Packet Tracerze: kolejne adresy dla PC, maska i brama domyślna (pierwszy host = interfejs routera).</p>
+                </div>
+                <div id="ciscoPcs" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </section>
         </div>
     </main>
@@ -511,7 +526,7 @@ LAN3: 10
 
         // Aktualny stan obliczeń (do eksportu raportu)
         let currentReport = {};
-        let ciscoText = '';
+        let ciscoCalc = null; // dane sieci z kalkulatora do generowania komend
 
         /**
          * Konwersja 32-bitowej liczby bez znaku na zapis IPv4 (xxx.xxx.xxx.xxx)
@@ -746,7 +761,7 @@ LAN3: 10
                     errorBox.classList.remove('hidden');
                     resultsContainer.classList.add('opacity-40', 'pointer-events-none');
                     currentReport = {};
-                    ciscoText = '';
+                    ciscoCalc = null;
                     refreshCisco();
                     return;
                 }
@@ -836,25 +851,8 @@ LAN3: 10
                 renderBinaryRow('binNetBits', networkInt, parsed.cidr);
                 renderBinaryRow('binBcastBits', broadcastInt, parsed.cidr);
 
-                // Komendy Cisco
-                ciscoText = [
-                    '! Adres interfejsu (np. pierwszy host jako brama)',
-                    'interface <interfejs>',
-                    ` ip address ${firstHostStr} ${maskStr}`,
-                    ' no shutdown',
-                    '!',
-                    '! OSPF',
-                    'router ospf 1',
-                    ` network ${networkStr} ${wildcardStr} area 0`,
-                    '!',
-                    '! Standardowa lista ACL',
-                    parsed.cidr === 0
-                        ? 'access-list 10 permit any'
-                        : `access-list 10 permit ${networkStr} ${wildcardStr}`,
-                    '!',
-                    '! Trasa statyczna',
-                    `ip route ${networkStr} ${maskStr} <next-hop>`
-                ].join('\n');
+                // Dane do komend Cisco (tekst budowany w zakładce Komendy Cisco)
+                ciscoCalc = { net: networkStr, mask: maskStr, wildcard: wildcardStr, first: firstHostStr, last: lastHostStr, cidr: parsed.cidr, hosts: usableHosts };
                 refreshCisco();
 
                 // Zapisanie danych do raportu tekstowego
@@ -1008,10 +1006,106 @@ LAN3: 10
             vlsm: { name: 'podziału VLSM', tab: 'vlsm', empty: 'Brak komend – popraw dane w zakładce Podział / VLSM (jest tam błąd).' }
         };
 
+        /** Zwraca funkcję i → nazwa interfejsu; końcowy numer rośnie o i (Gi0/0, Gi0/1, …) */
+        function ifNamer() {
+            const base = (document.getElementById('ciscoIf').value || '').trim() || 'GigabitEthernet0/0';
+            const m = base.match(/^(.*?)(\d+)$/);
+            return m ? (i) => m[1] + (Number(m[2]) + i) : () => base;
+        }
+
+        function ifaceBlock(name, ip, mask, indent = '') {
+            return [`${indent}interface ${name}`, `${indent} ip address ${ip} ${mask}`, `${indent} no shutdown`];
+        }
+
+        function buildCalcCisco() {
+            if (!ciscoCalc) return '';
+            const c = ciscoCalc;
+            const nameOf = ifNamer();
+            return [
+                'enable',
+                'configure terminal',
+                '!',
+                '! Adres interfejsu (pierwszy host jako brama)',
+                ...ifaceBlock(nameOf(0), c.first, c.mask),
+                '!',
+                '! OSPF',
+                'router ospf 1',
+                ` network ${c.net} ${c.wildcard} area 0`,
+                '!',
+                '! Standardowa lista ACL',
+                c.cidr === 0 ? 'access-list 10 permit any' : `access-list 10 permit ${c.net} ${c.wildcard}`,
+                '!',
+                '! Trasa statyczna – odkomentuj i wpisz adres następnego skoku:',
+                `! ip route ${c.net} ${c.mask} <next-hop>`,
+                'end',
+                'write memory'
+            ].join('\n');
+        }
+
+        function isP2pRow(r) {
+            return r.prefix === 30 && /([A-Za-z]+\d+)\s*[-–—]\s*([A-Za-z]+\d+)/.test(r.name);
+        }
+
+        function buildVlsmCisco() {
+            if (!vlsmData) return '';
+            const nameOf = ifNamer();
+            const out = ['enable', 'configure terminal', '!', `! Podział ${intToIp(vlsmData.start)}/${vlsmData.cidr}`,
+                '! Numery interfejsów rosną kolejno – dostosuj do portów swoich routerów.'];
+            vlsmData.rows.forEach((r, idx) => {
+                const i = subnetInfo(r.net, r.prefix);
+                const pair = r.prefix === 30 && r.name.match(/([A-Za-z]+\d+)\s*[-–—]\s*([A-Za-z]+\d+)/);
+                out.push('!', `! ${r.name} – ${intToIp(i.net)}/${i.prefix}`);
+                if (pair) {
+                    out.push(`! ${pair[1]}:`, ...ifaceBlock(nameOf(idx), i.first, i.mask),
+                             `! ${pair[2]}:`, ...ifaceBlock(nameOf(idx), i.last, i.mask));
+                } else {
+                    out.push(...ifaceBlock(nameOf(idx), i.first, i.mask));
+                }
+            });
+            out.push('!', '! OSPF (dla każdej podsieci)', 'router ospf 1');
+            vlsmData.rows.forEach((r) => out.push(` network ${intToIp(r.net)} ${intToIp((~cidrToMaskInt(r.prefix)) >>> 0)} area 0`));
+            out.push('end', 'write memory');
+            return out.join('\n');
+        }
+
+        function getCiscoText() {
+            return ciscoSource === 'calc' ? buildCalcCisco() : buildVlsmCisco();
+        }
+
+        /** Karty z ustawieniami komputerów (maska, brama, adresy PC) */
+        function pcCard(title, net, prefix) {
+            const i = subnetInfo(net, prefix);
+            const pcs = [];
+            for (let k = 2; k <= 4 && k <= i.hosts; k++) pcs.push(`PC${k - 1}: ${intToIp(net + k)}`);
+            const range = i.hosts >= 2 ? `${intToIp(net + 2)} – ${i.last}` : '–';
+            return `<div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <div class="font-semibold mb-2 break-words">${escapeHtml(title)} <span class="font-mono text-xs text-slate-500 dark:text-slate-400">${intToIp(net)}/${prefix}</span></div>
+                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 font-mono text-sm">
+                    ${kv('Maska (Subnet Mask)', i.mask)}
+                    ${kv('Brama domyślna (Default Gateway)', i.first)}
+                    ${kv('Adresy dla PC', range)}
+                    ${kv('Przykład', pcs.join(' · ') || '–')}
+                </dl>
+            </div>`;
+        }
+
+        function renderPcs() {
+            const wrap = document.getElementById('ciscoPcsWrap');
+            const box = document.getElementById('ciscoPcs');
+            let html = '';
+            if (ciscoSource === 'calc' && ciscoCalc && ciscoCalc.cidr <= 30) {
+                html = pcCard('Sieć z kalkulatora', ipToInt(ciscoCalc.net), ciscoCalc.cidr);
+            } else if (ciscoSource === 'vlsm' && vlsmData) {
+                html = vlsmData.rows.filter((r) => r.prefix <= 30 && !isP2pRow(r)).map((r) => pcCard(r.name, r.net, r.prefix)).join('');
+            }
+            box.innerHTML = html;
+            wrap.classList.toggle('hidden', !html);
+        }
+
         function refreshCisco() {
             const pre = document.getElementById('ciscoCmds');
             if (!pre) return;
-            const text = ciscoSource === 'calc' ? ciscoText : vlsmCisco;
+            const text = getCiscoText();
             const meta = ciscoLabels[ciscoSource];
             pre.textContent = text;
             pre.classList.toggle('hidden', !text);
@@ -1027,6 +1121,7 @@ LAN3: 10
                 btn.classList.remove(...TAB_ACTIVE, ...TAB_INACTIVE);
                 btn.classList.add(...(active ? TAB_ACTIVE : TAB_INACTIVE));
             });
+            renderPcs();
         }
 
         function goCisco(source) {
@@ -1036,11 +1131,12 @@ LAN3: 10
         }
 
         document.querySelectorAll('.src-btn').forEach((btn) => btn.addEventListener('click', () => { ciscoSource = btn.dataset.src; refreshCisco(); }));
+        document.getElementById('ciscoIf').addEventListener('input', refreshCisco);
         document.getElementById('goCiscoCalcBtn').addEventListener('click', () => goCisco('calc'));
         document.getElementById('vlsmCiscoBtn').addEventListener('click', () => goCisco('vlsm'));
         document.getElementById('ciscoBackBtn').addEventListener('click', () => setTab(ciscoLabels[ciscoSource].tab));
         document.getElementById('copyCiscoBtn').addEventListener('click', () => {
-            const text = ciscoSource === 'calc' ? ciscoText : vlsmCisco;
+            const text = getCiscoText();
             if (!text) { showToast('Brak komend do skopiowania.'); return; }
             copyTextToClipboard(text, 'Skopiowano komendy Cisco!');
         });
@@ -1073,7 +1169,7 @@ LAN3: 10
         const vlsmError = document.getElementById('vlsmError');
         const vlsmResults = document.getElementById('vlsmResults');
         let vlsmText = '';
-        let vlsmCisco = '';
+        let vlsmData = null; // dane podziału do komend Cisco
 
         function subnetInfo(net, prefix) {
             const size = Math.pow(2, 32 - prefix);
@@ -1123,7 +1219,7 @@ LAN3: 10
             vlsmError.classList.remove('hidden');
             vlsmResults.innerHTML = '';
             vlsmText = '';
-            vlsmCisco = '';
+            vlsmData = null;
             refreshCisco();
         }
 
@@ -1131,7 +1227,7 @@ LAN3: 10
             vlsmError.classList.add('hidden');
             vlsmResults.innerHTML = '';
             vlsmText = '';
-            vlsmCisco = '';
+            vlsmData = null;
 
             const base = parseCidrStr(vlsmNet.value);
             if (base.error) return showVlsmError(base.error);
@@ -1231,24 +1327,7 @@ LAN3: 10
                 return `${r.name}: ${intToIp(i.net)}/${i.prefix} | maska ${i.mask} | hosty ${i.first} – ${i.last} | broadcast ${i.bcast}`;
             }), ...notes].join('\n');
 
-            // Komendy Cisco: pierwszy host jako adres routera/bramy; dla łączy /30 z parą routerów – oba końce
-            const cmds = [`! Podział ${intToIp(start)}/${base.cidr}`];
-            rows.forEach((r) => {
-                const i = subnetInfo(r.net, r.prefix);
-                const pair = r.prefix === 30 && r.name.match(/([A-Za-z]+\d+)\s*[-–—]\s*([A-Za-z]+\d+)/);
-                cmds.push('!', `! ${r.name} – ${intToIp(i.net)}/${i.prefix}`);
-                if (pair) {
-                    cmds.push(`! ${pair[1]}:`, 'interface <interfejs>', ` ip address ${i.first} ${i.mask}`, ' no shutdown',
-                              `! ${pair[2]}:`, 'interface <interfejs>', ` ip address ${i.last} ${i.mask}`, ' no shutdown');
-                } else {
-                    cmds.push('interface <interfejs>', ` ip address ${i.first} ${i.mask}`, ' no shutdown');
-                }
-            });
-            cmds.push('!', '! OSPF (dla każdej podsieci)', 'router ospf 1');
-            rows.forEach((r) => {
-                cmds.push(` network ${intToIp(r.net)} ${intToIp((~cidrToMaskInt(r.prefix)) >>> 0)} area 0`);
-            });
-            vlsmCisco = cmds.join('\n');
+            vlsmData = { start, cidr: base.cidr, rows };
             refreshCisco();
         }
 
